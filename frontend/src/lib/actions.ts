@@ -1,5 +1,6 @@
 "use server";
 
+import { revalidateTag } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import * as api from "./api";
@@ -58,6 +59,8 @@ export async function saveArticleAction(
     return { ok: true, data: await api.saveArticle(id, input) };
   } catch (error) {
     return failure(error);
+  } finally {
+    clearKeptArticles();
   }
 }
 
@@ -67,7 +70,18 @@ export async function deleteArticleAction(id: number): Promise<ActionResult<null
     return { ok: true, data: null };
   } catch (error) {
     return failure(error);
+  } finally {
+    clearKeptArticles();
   }
+}
+
+/**
+ * Also runs after a failed save, because the backend may have saved before the
+ * connection broke. "expire: 1" means readers see the change after a second. With
+ * 0 (or updateTag) Next.js would reload the editor and drop text typed meanwhile.
+ */
+function clearKeptArticles() {
+  revalidateTag(api.ARTICLES_TAG, { expire: 1 });
 }
 
 function failure(error: unknown): { ok: false; error: string; loggedOut?: boolean } {

@@ -25,6 +25,14 @@ Copy `.env.example` to `.env.local` or set environment variables.
 
 Only the Next.js server talks to the backend, never the browser. The login token is kept in an HttpOnly cookie. In production the cookie needs HTTPS (or `localhost`).
 
+Public articles are kept for up to 24 hours, so a visit does not wake the database. Saving or deleting in the editor clears them. A tool that changes articles directly in the backend must do the same afterwards, with the token from the login:
+
+```bash
+curl -X POST https://<site>/revalidate -H "Authorization: Bearer <token>"
+```
+
+It answers 204, or 401 if the token is not valid.
+
 ## Writing articles
 
 Articles are Markdown with tables, formulas (`$E = mc^2$` in a line, `$$` on its own lines for a block) and code blocks with a language. An empty code block with the language `double-slit` shows the interactive double slit figure. More figures can be added in `src/components/markdown.tsx`.

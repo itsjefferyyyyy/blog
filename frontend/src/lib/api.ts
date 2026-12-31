@@ -7,6 +7,11 @@ import type { Article, ArticleInput, ArticleList, ArticleSummary, PublicArticle 
 
 const BACKEND_URL = process.env.BACKEND_URL ?? "http://localhost:8000";
 
+/** Backend and database may have to start first. */
+const TIMEOUT_MS = 25_000;
+
+export const ARTICLES_TAG = "articles";
+
 export class ApiError extends Error {
   constructor(
     readonly status: number,
@@ -20,6 +25,8 @@ interface RequestOptions {
   method?: "GET" | "POST" | "PUT" | "DELETE";
   body?: unknown;
   token?: string;
+  /** Keep the answer until ARTICLES_TAG is cleared. For public articles only. */
+  keep?: boolean;
 }
 
 async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
@@ -31,8 +38,10 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
     method: options.method ?? "GET",
     headers,
     body: options.body === undefined ? undefined : JSON.stringify(options.body),
-    cache: "no-store",
-    signal: AbortSignal.timeout(10_000),
+    ...(options.keep
+      ? { next: { revalidate: 24 * 60 * 60, tags: [ARTICLES_TAG] } }
+      : { cache: "no-store" as const }),
+    signal: AbortSignal.timeout(TIMEOUT_MS),
   });
 
   if (!response.ok) {
@@ -54,24 +63,47 @@ function errorDetail(data: { detail?: unknown } | null): string | undefined {
   }
 }
 
-// Public articles
+// Public articles. These answers are kept so that a visit does not have to wake
+// the database. Every change to an article must clear ARTICLES_TAG.
 
-export function listArticles(params: {
+/** The backend sends at most this many articles at once. */
+const BATCH = 100;
+
+const loadAllArticles = cache(async (): Promise<ArticleSummary[]> => {
+  const articles: ArticleSummary[] = [];
+  for (;;) {
+    const page = await request<ArticleList>(`/articles?limit=${BATCH}&offset=${articles.length}`, {
+      keep: true,
+    });
+    articles.push(...page.items);
+    if (page.items.length === 0 || articles.length >= page.total) return articles;
+  }
+});
+
+/** Only a search asks the backend each time. Everything else comes from the kept list. */
+export async function listArticles(params: {
   topic?: string;
   q?: string;
-  limit?: number;
+  limit: number;
   offset?: number;
-}) {
-  const query = new URLSearchParams();
-  for (const [key, value] of Object.entries(params)) {
-    if (value !== undefined && value !== "") query.set(key, String(value));
+}): Promise<ArticleList> {
+  const { topic, q, limit, offset = 0 } = params;
+  if (q) {
+    const query = new URLSearchParams({ q, limit: String(limit), offset: String(offset) });
+    if (topic) query.set("topic", topic);
+    return request<ArticleList>(`/articles?${query}`);
   }
-  return request<ArticleList>(`/articles?${query}`);
+  const all = await loadAllArticles();
+  const matching = topic ? all.filter((article) => article.topic === topic) : all;
+  return { items: matching.slice(offset, offset + limit), total: matching.length };
 }
 
 export const getArticle = cache(async (slug: string) => {
+  // Unknown addresses end here, without a request to the backend.
+  const all = await loadAllArticles();
+  if (!all.some((article) => article.slug === slug)) return null;
   try {
-    return await request<PublicArticle>(`/articles/${encodeURIComponent(slug)}`);
+    return await request<PublicArticle>(`/articles/${encodeURIComponent(slug)}`, { keep: true });
   } catch (error) {
     if (error instanceof ApiError && error.status === 404) return null;
     throw error;
@@ -83,7 +115,7 @@ export function fetchImage(name: string) {
   return fetch(`${BACKEND_URL}/api/images/${name}`, {
     headers: { "Accept-Encoding": "identity" },
     cache: "no-store",
-    signal: AbortSignal.timeout(10_000),
+    signal: AbortSignal.timeout(TIMEOUT_MS),
   });
 }
 
@@ -105,8 +137,9 @@ export async function getSessionToken() {
 }
 
 /** True only if the backend accepts the token, not just because a cookie exists. */
-export const isLoggedIn = cache(async () => {
-  const token = await getSessionToken();
+export const isLoggedIn = cache(async () => isValidToken(await getSessionToken()));
+
+export async function isValidToken(token: string | undefined) {
   if (!token) return false;
   try {
     await request("/auth/me", { token });
@@ -115,7 +148,7 @@ export const isLoggedIn = cache(async () => {
     if (error instanceof ApiError && error.status === 401) return false;
     throw error;
   }
-});
+}
 
 // Articles for the author, drafts included. The backend checks the token on
 // each of these calls.

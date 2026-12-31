@@ -27,5 +27,7 @@ export async function GET(_: Request, { params }: RouteContext<"/images/[name]">
     const value = image.headers.get(header);
     if (value) headers.set(header, value);
   }
+  // The name is the hash of the content, so a CDN can keep the picture for good.
+  if (image.ok) headers.set("CDN-Cache-Control", "public, max-age=31536000, immutable");
   return new Response(image.body, { status: image.status, headers });
 }
