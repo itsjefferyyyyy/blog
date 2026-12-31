@@ -1,6 +1,6 @@
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 
-from sqlalchemy import create_engine
+from sqlalchemy import Engine, create_engine, text
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
 from .config import settings
@@ -19,12 +19,29 @@ def normalise_url(url: str) -> str:
 
 
 url = normalise_url(settings.database_url)
-engine = create_engine(
-    url,
-    pool_pre_ping=True,
-    connect_args={"check_same_thread": False} if url.startswith("sqlite") else {},
-)
+if url.startswith("sqlite"):
+    options = {"connect_args": {"check_same_thread": False}}
+else:
+    # Many small instances may share one database behind a connection pooler.
+    options = {
+        "connect_args": {"prepare_threshold": None},
+        "pool_size": 2,
+        "max_overflow": 3,
+        "pool_recycle": 240,
+    }
+engine = create_engine(url, pool_pre_ping=True, **options)
 SessionLocal = sessionmaker(engine, expire_on_commit=False)
+
+
+def set_up(engine: Engine, first_run: Callable[[Session], None] | None = None) -> None:
+    """Create missing tables. Safe when several instances start at the same moment."""
+    with engine.begin() as connection:
+        if engine.dialect.name == "postgresql":
+            connection.execute(text("SELECT pg_advisory_xact_lock(727274)"))
+        Base.metadata.create_all(connection)
+        if first_run:
+            with Session(connection, expire_on_commit=False) as db:
+                first_run(db)
 
 
 def get_db() -> Iterator[Session]:

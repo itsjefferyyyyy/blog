@@ -7,18 +7,21 @@ from sqlalchemy.orm import Session
 
 from . import articles, auth
 from .config import settings
-from .db import Base, SessionLocal, engine, get_db
+from .db import engine, get_db, set_up
 from .models import Author
 from .schemas import AuthorOut, LoginIn, TokenOut
 
 
+def create_first_author(db: Session) -> None:
+    if not (settings.author_email and settings.author_password):
+        return
+    if db.scalar(select(Author.id).limit(1)) is None:
+        auth.set_author(db, settings.author_email, settings.author_password)
+
+
 @asynccontextmanager
 async def lifespan(_: FastAPI):
-    Base.metadata.create_all(engine)
-    if settings.author_email and settings.author_password:
-        with SessionLocal() as db:
-            if db.scalar(select(Author.id).limit(1)) is None:
-                auth.set_author(db, settings.author_email, settings.author_password)
+    set_up(engine, create_first_author)
     yield
 
 

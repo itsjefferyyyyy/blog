@@ -9,7 +9,7 @@ from sqlalchemy import select
 
 from .articles import slugify
 from .auth import set_author
-from .db import Base, SessionLocal, engine
+from .db import SessionLocal, engine, set_up
 from .models import Article
 from .schemas import ArticleIn
 
@@ -50,7 +50,7 @@ def main() -> None:
     articles.add_argument("folder", type=Path)
     args = parser.parse_args()
 
-    Base.metadata.create_all(engine)
+    set_up(engine)
     if args.command == "import-articles":
         if not args.folder.is_dir():
             sys.exit(f"{args.folder} is not a folder.")

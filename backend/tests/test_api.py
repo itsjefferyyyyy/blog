@@ -1,14 +1,16 @@
 import os
+from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, select
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
-from app import auth, cli
-from app.db import Base, get_db, normalise_url
+from app import auth, cli, main
+from app.db import Base, get_db, normalise_url, set_up
 from app.main import app
+from app.models import Author
 
 EMAIL, PASSWORD = "author@example.com", "correct horse battery"
 DRAFT = {"title": "What's a qubit?", "topic": "physics", "body": "Hello"}
@@ -190,3 +192,16 @@ def test_import_adds_drafts_once(writer, sessions, monkeypatch, tmp_path):
 def test_database_urls():
     assert normalise_url("postgres://u@h/d") == "postgresql+psycopg://u@h/d"
     assert normalise_url("sqlite:///x.db") == "sqlite:///x.db"
+
+
+@pytest.mark.skipif("TEST_DATABASE_URL" not in os.environ, reason="needs PostgreSQL")
+def test_instances_can_start_together(monkeypatch):
+    monkeypatch.setattr(main.settings, "author_email", EMAIL)
+    monkeypatch.setattr(main.settings, "author_password", PASSWORD)
+    engine = create_engine(normalise_url(os.environ["TEST_DATABASE_URL"]), pool_size=8)
+    Base.metadata.drop_all(engine)
+    with ThreadPoolExecutor(8) as pool:
+        list(pool.map(lambda _: set_up(engine, main.create_first_author), range(8)))
+    with sessionmaker(engine)() as db:
+        assert [author.email for author in db.scalars(select(Author))] == [EMAIL]
+    engine.dispose()
