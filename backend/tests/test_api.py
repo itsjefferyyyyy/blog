@@ -7,8 +7,8 @@ from sqlalchemy import create_engine, select
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
-from app import auth, cli, main
-from app.db import Base, get_db, normalise_url, set_up
+from app import auth, cli, images, main
+from app.db import Base, database_url, get_db, normalise_url, set_up
 from app.main import app
 from app.models import Author
 
@@ -127,6 +127,56 @@ def test_same_title_gets_its_own_address(writer):
     assert create(writer)["slug"] == "whats-a-qubit-2"
 
 
+def test_chosen_address(writer):
+    def put(article, **fields):
+        return writer.put(f"/api/admin/articles/{article['id']}", json=DRAFT | fields)
+
+    first = create(writer, slug="qubit")
+    assert first["slug"] == "qubit"
+    taken = writer.post("/api/admin/articles", json=DRAFT | {"slug": "qubit"})
+    assert taken.status_code == 409
+    assert put(first, title="New", slug="qubit").json()["slug"] == "qubit"
+    assert put(first, slug="bit").json()["slug"] == "bit"
+    assert put(create(writer), slug="bit").status_code == 409
+
+    assert put(first, slug="bit", status="published").status_code == 200
+    assert put(first, slug="other").status_code == 409
+    assert put(first, title="Newer").json()["slug"] == "bit"
+    for bad in ("Bit", "a--b", "-a", "a/b", ""):
+        response = writer.post("/api/admin/articles", json=DRAFT | {"slug": bad})
+        assert response.status_code == 422, bad
+
+
+PNG = b"\x89PNG\r\n\x1a\n" + b"pixels"
+
+
+def test_images(client, writer):
+    def upload(data):
+        return writer.post("/api/admin/images", content=data, headers={"Content-Type": "image/png"})
+
+    done = upload(PNG)
+    assert done.status_code == 201
+    assert upload(PNG).json() == done.json()
+    url = done.json()["url"]
+    assert url.startswith("/images/") and url.endswith(".png")
+    assert create(writer, cover_image=url)["cover_image"] == url
+
+    assert upload(b"\xff\xd8\xff-").json()["url"].endswith(".jpg")
+    assert upload(b"RIFF1234WEBPVP8 ").json()["url"].endswith(".webp")
+    assert upload(b"<svg onload='alert(1)'>").status_code == 415
+    assert upload(b"").status_code == 415
+    assert upload(PNG.ljust(images.MAX_BYTES, b"x")).status_code == 201
+    assert upload(PNG.ljust(images.MAX_BYTES + 1, b"x")).status_code == 413
+
+    del client.headers["Authorization"]
+    assert upload(PNG).status_code == 401
+    shown = client.get(f"/api{url}")
+    assert (shown.content, shown.headers["content-type"]) == (PNG, "image/png")
+    assert "immutable" in shown.headers["cache-control"]
+    assert shown.headers["x-content-type-options"] == "nosniff"
+    assert client.get("/api/images/nope.png").status_code == 404
+
+
 def test_filter_and_search(writer):
     create(writer, status="published")
     create(
@@ -192,6 +242,10 @@ def test_import_adds_drafts_once(writer, sessions, monkeypatch, tmp_path):
 def test_database_urls():
     assert normalise_url("postgres://u@h/d") == "postgresql+psycopg://u@h/d"
     assert normalise_url("sqlite:///x.db") == "sqlite:///x.db"
+    assert database_url("sqlite:///x.db", on_vercel=False) == "sqlite:///x.db"
+    assert database_url("postgres://h/d", on_vercel=True) == "postgresql+psycopg://h/d"
+    with pytest.raises(RuntimeError, match="DATABASE_URL"):
+        database_url("sqlite:///x.db", on_vercel=True)
 
 
 @pytest.mark.skipif("TEST_DATABASE_URL" not in os.environ, reason="needs PostgreSQL")

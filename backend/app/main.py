@@ -5,7 +5,7 @@ from fastapi.security import HTTPAuthorizationCredentials
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from . import articles, auth
+from . import articles, auth, images
 from .config import settings
 from .db import engine, get_db, set_up
 from .models import Author
@@ -28,6 +28,7 @@ async def lifespan(_: FastAPI):
 app = FastAPI(title="Itsjefffff API", lifespan=lifespan)
 app.include_router(articles.public)
 app.include_router(articles.admin)
+app.include_router(images.router)
 
 
 @app.get("/api/health")

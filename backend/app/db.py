@@ -1,3 +1,4 @@
+import os
 from collections.abc import Callable, Iterator
 
 from sqlalchemy import Engine, create_engine, text
@@ -18,7 +19,14 @@ def normalise_url(url: str) -> str:
     return url
 
 
-url = normalise_url(settings.database_url)
+def database_url(value: str, on_vercel: bool) -> str:
+    url = normalise_url(value)
+    if on_vercel and url.startswith("sqlite"):
+        raise RuntimeError("Set DATABASE_URL to PostgreSQL. Files on Vercel are not kept.")
+    return url
+
+
+url = database_url(settings.database_url, on_vercel="VERCEL" in os.environ)
 if url.startswith("sqlite"):
     options = {"connect_args": {"check_same_thread": False}}
 else:

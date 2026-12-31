@@ -27,12 +27,9 @@ def slugify(title: str) -> str:
 def free_slug(db: Session, title: str, own_id: int | None = None) -> str:
     base = slug = slugify(title)
     number = 1
-    with db.no_autoflush:
-        while db.scalar(
-            select(Article.id).where(Article.slug == slug, Article.id != (own_id or 0))
-        ):
-            number += 1
-            slug = f"{base}-{number}"
+    while db.scalar(select(Article.id).where(Article.slug == slug, Article.id != (own_id or 0))):
+        number += 1
+        slug = f"{base}-{number}"
     return slug
 
 
@@ -93,13 +90,24 @@ def list_own(db: Session = Depends(get_db)) -> list[ArticleCard]:
     ]
 
 
+def choose_slug(db: Session, article: Article, data: ArticleIn) -> str:
+    if data.slug is None:
+        # Links to a published article must keep working, and imported ones keep their file name.
+        if article.slug and (article.published_at or article.title == data.title):
+            return article.slug
+        return free_slug(db, data.title, article.id)
+    if data.slug != article.slug:
+        if article.published_at:
+            raise HTTPException(409, "The address cannot change after publishing.")
+        if db.scalar(select(Article.id).where(Article.slug == data.slug)):
+            raise HTTPException(409, "Another article already uses this address.")
+    return data.slug
+
+
 def save(db: Session, article: Article, data: ArticleIn) -> ArticleOut:
-    renamed = article.title != data.title
-    for key, value in data.model_dump().items():
+    article.slug = choose_slug(db, article, data)
+    for key, value in data.model_dump(exclude={"slug"}).items():
         setattr(article, key, value)
-    # Links to a published article must keep working, and imported ones keep their file name.
-    if renamed and article.published_at is None:
-        article.slug = free_slug(db, data.title, article.id)
     if data.status == Status.published:
         if not data.body.strip():
             raise HTTPException(422, "Write some text before you publish.")

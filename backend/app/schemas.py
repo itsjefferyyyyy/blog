@@ -13,6 +13,8 @@ def text(max_length: int, **rules):
 class ArticleIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
+    # Without a slug, the address comes from the title.
+    slug: text(100, pattern=r"^[a-z0-9]+(-[a-z0-9]+)*$") | None = None
     title: text(200, min_length=1)
     summary: text(400) = ""
     topic: Topic
@@ -40,6 +42,10 @@ class ArticleCard(BaseModel):
 
 class ArticleOut(ArticleCard):
     body: str
+
+
+class ImageOut(BaseModel):
+    url: str
 
 
 class ArticlePage(BaseModel):

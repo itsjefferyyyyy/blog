@@ -35,7 +35,7 @@ def import_articles(folder: Path) -> int:
                 data = parse(file.read_text(encoding="utf-8"))
             except ValueError as error:
                 raise ValueError(f"{file.name}: {error}") from error
-            db.add(Article(**data.model_dump(), slug=file.stem))
+            db.add(Article(**data.model_dump(exclude={"slug"}), slug=file.stem))
             added += 1
         db.commit()
     return added
