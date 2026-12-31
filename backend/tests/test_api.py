@@ -178,6 +178,10 @@ def test_import_adds_drafts_once(writer, sessions, monkeypatch, tmp_path):
     assert (article["slug"], article["title"]) == ("light", "Light: a wave?")
     assert (article["status"], article["body"]) == ("draft", "## Idea\n\n---\n\nText")
 
+    keys = ("title", "topic", "body")
+    live = {key: article[key] for key in keys} | {"status": "published"}
+    assert writer.put("/api/admin/articles/1", json=live).json()["slug"] == "light"
+
     (tmp_path / "bad.md").write_text("---\ntitle: X\ntopic: cooking\n---\nText")
     with pytest.raises(ValueError, match="bad.md"):
         cli.import_articles(tmp_path)

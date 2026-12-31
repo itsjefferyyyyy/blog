@@ -94,9 +94,11 @@ def list_own(db: Session = Depends(get_db)) -> list[ArticleCard]:
 
 
 def save(db: Session, article: Article, data: ArticleIn) -> ArticleOut:
+    renamed = article.title != data.title
     for key, value in data.model_dump().items():
         setattr(article, key, value)
-    if article.published_at is None:  # links to a published article must keep working
+    # Links to a published article must keep working, and imported ones keep their file name.
+    if renamed and article.published_at is None:
         article.slug = free_slug(db, data.title, article.id)
     if data.status == Status.published:
         if not data.body.strip():
