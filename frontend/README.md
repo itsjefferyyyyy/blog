@@ -29,7 +29,7 @@ Only the Next.js server talks to the backend, never the browser. The login token
 
 Articles are Markdown with tables, formulas (`$E = mc^2$` in a line, `$$` on its own lines for a block) and code blocks with a language. An empty code block with the language `double-slit` shows the interactive double slit figure. More figures can be added in `src/components/markdown.tsx`.
 
-Pictures to pick from are in `public/covers` and listed in `src/lib/topics.ts`.
+The author's own pictures are stored in the backend and shown under `/images/<name>`. The six pictures to pick from in the editor are in `public/covers` and listed in `src/lib/topics.ts`.
 
 ## Checks
 

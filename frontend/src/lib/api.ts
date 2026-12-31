@@ -78,6 +78,15 @@ export const getArticle = cache(async (slug: string) => {
   }
 });
 
+/** The raw answer, whatever its status. Pictures are already compressed. */
+export function fetchImage(name: string) {
+  return fetch(`${BACKEND_URL}/api/images/${name}`, {
+    headers: { "Accept-Encoding": "identity" },
+    cache: "no-store",
+    signal: AbortSignal.timeout(10_000),
+  });
+}
+
 // Login
 
 export function login(email: string, password: string) {

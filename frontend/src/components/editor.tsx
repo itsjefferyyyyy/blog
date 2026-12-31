@@ -265,7 +265,7 @@ export function Editor({ articles: initialArticles, article }: EditorProps) {
                   </option>
                 ))}
                 {form.cover_image && !COVERS.some((cover) => cover.path === form.cover_image) && (
-                  <option value={form.cover_image}>{form.cover_image}</option>
+                  <option value={form.cover_image}>Your own picture</option>
                 )}
               </select>
             </div>

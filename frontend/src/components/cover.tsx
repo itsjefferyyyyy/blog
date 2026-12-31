@@ -17,7 +17,7 @@ export function Cover({ src, alt = "", sizes, className, preload }: CoverProps) 
       fill
       sizes={sizes}
       preload={preload}
-      unoptimized={!src.startsWith("/covers/")}
+      unoptimized={!src.startsWith("/covers/") && !src.startsWith("/images/")}
       className={className}
       style={{ objectFit: "cover" }}
     />
