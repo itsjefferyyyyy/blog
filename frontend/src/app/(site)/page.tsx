@@ -19,7 +19,6 @@ export default async function HomePage() {
             sizes="100vw"
             preload
           />
-          <div className="hero-shade" />
           <div className="hero-text">
             <h1>{newest?.title ?? SITE_TAGLINE}</h1>
             {newest ? (

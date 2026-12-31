@@ -249,19 +249,21 @@ textarea.input {
   background: #14235c;
 }
 
-.hero-shade {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(to top, #0b1440f2 0%, #0b1440c9 38%, #0b144000 78%);
-}
-
 .hero-text {
   position: relative;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   gap: 20px;
-  padding: clamp(24px, 4vw, 56px);
+  padding: 160px clamp(24px, 4vw, 56px) clamp(24px, 4vw, 56px);
+  /* Grows with the text, so the headline stays readable on bright pictures. */
+  background: linear-gradient(
+    to top,
+    #0b1440f2,
+    #0b1440cc 50%,
+    #0b1440a6 calc(100% - 150px),
+    #0b144000
+  );
   color: #fff;
 }
 
