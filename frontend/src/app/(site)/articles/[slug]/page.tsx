@@ -60,7 +60,7 @@ export default async function ArticlePage({ params }: Props) {
       <header className="container article-head">
         <h1>{article.title}</h1>
         <p>
-          <Link href={`/articles?topic=${article.topic}`}>{topicName(article.topic)}</Link>
+          {topicName(article.topic)}
           {article.published_at && (
             <>
               ,{" "}

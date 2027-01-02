@@ -359,67 +359,6 @@ textarea.input {
   text-decoration: underline;
 }
 
-.topics {
-  margin-top: var(--gap-section);
-  padding-block: clamp(56px, 7vw, 96px);
-  background: var(--blue);
-  color: #fff;
-}
-
-.topics .section-title {
-  margin-bottom: 36px;
-}
-
-.topic-row {
-  display: grid;
-  grid-template-columns: 96px minmax(0, 1fr);
-  align-items: center;
-  gap: 24px;
-  padding: 18px 0;
-  border-top: 1px solid #ffffff40;
-  color: #fff;
-  text-decoration: none;
-}
-
-.topic-row:hover {
-  color: #fff;
-}
-
-.topic-row:hover .topic-name {
-  text-decoration: underline;
-  text-decoration-thickness: 2px;
-  text-underline-offset: 5px;
-}
-
-.topic-row:focus-visible {
-  outline-color: #fff;
-}
-
-.topic-image {
-  position: relative;
-  overflow: hidden;
-  height: 72px;
-  border-radius: 14px;
-}
-
-.topic-text {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 4px 32px;
-}
-
-.topic-name {
-  font-size: clamp(24px, 2.6vw, 34px);
-  font-weight: 500;
-  letter-spacing: -0.02em;
-}
-
-.topic-description {
-  color: #dfe6ff;
-}
-
 .statement {
   margin: 0;
   max-width: 1040px;
@@ -446,7 +385,7 @@ textarea.input {
   overflow-wrap: break-word;
 }
 
-.filters {
+.articles-head {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
@@ -455,33 +394,8 @@ textarea.input {
   margin-bottom: 44px;
 }
 
-.filter-list {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.filter {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  padding: 0 20px;
-  border-radius: 22px;
-  background: var(--chip);
-  color: var(--ink);
-  font-size: 15px;
-  font-weight: 600;
-  text-decoration: none;
-}
-
-.filter:hover {
-  background: #dcdfe7;
-  color: var(--ink);
-}
-
-.filter[aria-current] {
-  background: var(--ink);
-  color: #fff;
+.articles-head .page-title {
+  margin: 0;
 }
 
 .search {
@@ -557,10 +471,6 @@ textarea.input {
   margin: 24px 0 0;
   color: var(--muted);
   font-size: 16px;
-}
-
-.article-head a {
-  color: inherit;
 }
 
 .article-cover,

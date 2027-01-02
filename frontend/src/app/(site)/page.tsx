@@ -3,7 +3,7 @@ import { ArticleCard } from "@/components/article-card";
 import { Cover } from "@/components/cover";
 import { listArticles } from "@/lib/api";
 import { SITE_TAGLINE } from "@/lib/site";
-import { COVERS, TOPICS, coverAlt, coverFor } from "@/lib/topics";
+import { COVERS, coverAlt, coverFor } from "@/lib/topics";
 
 export default async function HomePage() {
   const { items } = await listArticles({ limit: 4 });
@@ -50,23 +50,6 @@ export default async function HomePage() {
           </div>
         </section>
       )}
-
-      <section className="topics">
-        <div className="container">
-          <h2 className="section-title">Pick a topic</h2>
-          {TOPICS.map((topic) => (
-            <Link key={topic.slug} href={`/articles?topic=${topic.slug}`} className="topic-row">
-              <span className="topic-image">
-                <Cover src={topic.cover} sizes="96px" />
-              </span>
-              <span className="topic-text">
-                <span className="topic-name">{topic.name}</span>
-                <span className="topic-description">{topic.description}</span>
-              </span>
-            </Link>
-          ))}
-        </div>
-      </section>
 
       <section className="container section">
         <p className="statement">
