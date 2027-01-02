@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef } from "react";
 
 /** Searches while typing. Without JavaScript it is a normal form. */
-export function SearchBox({ topic, query }: { topic?: string; query: string }) {
+export function SearchBox({ query }: { query: string }) {
   const router = useRouter();
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
@@ -15,7 +15,6 @@ export function SearchBox({ topic, query }: { topic?: string; query: string }) {
     clearTimeout(timer.current);
     timer.current = setTimeout(() => {
       const params = new URLSearchParams();
-      if (topic) params.set("topic", topic);
       if (value.trim()) params.set("q", value.trim());
       router.replace(params.size ? `/articles?${params}` : "/articles", { scroll: false });
     }, 250);
@@ -23,7 +22,6 @@ export function SearchBox({ topic, query }: { topic?: string; query: string }) {
 
   return (
     <Form action="/articles" role="search" className="search" onSubmit={() => clearTimeout(timer.current)}>
-      {topic && <input type="hidden" name="topic" value={topic} />}
       <label htmlFor="q">Search</label>
       <input
         id="q"

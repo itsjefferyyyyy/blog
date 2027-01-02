@@ -1,6 +1,6 @@
 # Frontend
 
-Next.js site for the blog Itsjefffff: home page, articles by topic with search, article pages, and the author's login and editor.
+Next.js site for the blog Itsjefffff: home page, articles with search, article pages, and the author's login and editor.
 
 ## Start
 

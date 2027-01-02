@@ -2,31 +2,26 @@ export const TOPICS = [
   {
     slug: "programming",
     name: "Programming",
-    description: "How code works, and why it sometimes does not.",
     cover: "/covers/code.jpg",
   },
   {
     slug: "it",
     name: "IT",
-    description: "The machines and networks behind everyday things.",
     cover: "/covers/servers.jpg",
   },
   {
     slug: "ai",
     name: "AI",
-    description: "What models do, in plain words.",
     cover: "/covers/descent.jpg",
   },
   {
     slug: "neurotechnology",
     name: "Neurotechnology",
-    description: "Where electronics meet the brain.",
     cover: "/covers/neuron.jpg",
   },
   {
     slug: "physics",
     name: "Physics",
-    description: "The rules underneath everything else.",
     cover: "/covers/interference.jpg",
   },
 ] as const;

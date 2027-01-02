@@ -82,20 +82,17 @@ const loadAllArticles = cache(async (): Promise<ArticleSummary[]> => {
 
 /** Only a search asks the backend each time. Everything else comes from the kept list. */
 export async function listArticles(params: {
-  topic?: string;
   q?: string;
   limit: number;
   offset?: number;
 }): Promise<ArticleList> {
-  const { topic, q, limit, offset = 0 } = params;
+  const { q, limit, offset = 0 } = params;
   if (q) {
     const query = new URLSearchParams({ q, limit: String(limit), offset: String(offset) });
-    if (topic) query.set("topic", topic);
     return request<ArticleList>(`/articles?${query}`);
   }
   const all = await loadAllArticles();
-  const matching = topic ? all.filter((article) => article.topic === topic) : all;
-  return { items: matching.slice(offset, offset + limit), total: matching.length };
+  return { items: all.slice(offset, offset + limit), total: all.length };
 }
 
 export const getArticle = cache(async (slug: string) => {
